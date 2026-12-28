@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MileageOrigin {
+  vehicle_creation
+  manual
+  fuel
+  maintenance
+  adjustment
+}
+
+enum ExpenseStatus {
+  paid
+  pending
+  overdue
+}
+
+enum ExpenseSource {
+  manual
+  fuel
+  maintenance
+  recurring
+}
+
+enum RecurringCadence {
+  monthly
+  yearly
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  refreshTokens      RefreshToken[]
+  vehicles           Vehicle[]
+  maintenanceTypes   MaintenanceType[]
+  expenseCategories  ExpenseCategory[]
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String
+  familyId     String    @db.Uuid
+  expiresAt    DateTime  @db.Timestamptz(6)
+  revokedAt    DateTime? @db.Timestamptz(6)
+  replacedById String?   @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(6)
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken[] @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model Vehicle {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  brand             String
+  model             String
+  manufacturingYear Int
+  modelYear         Int
+  engine            String?
+  plate             String?
+  nickname          String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mileageRecords     MileageRecord[]
+  maintenanceSchedules MaintenanceSchedule[]
+  maintenanceRecords MaintenanceRecord[]
+  fuelRecords        FuelRecord[]
+  expenses           Expense[]
+  recurringExpenses  RecurringExpense[]
+
+  @@unique([userId, plate])
+  @@index([userId])
+}
+
+model MileageRecord {
+  id         String         @id @default(uuid()) @db.Uuid
+  vehicleId  String         @db.Uuid
+  recordedAt DateTime       @db.Date
+  km         Int
+  origin     MileageOrigin
+  sourceId   String?        @db.Uuid
+  voidedAt   DateTime?      @db.Timestamptz(6)
+  voidReason String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(6)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, recordedAt])
+}
+
+model MaintenanceType {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user      User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules MaintenanceSchedule[]
+  records   MaintenanceRecord[]
+
+  @@index([userId])
+}
+
+model MaintenanceSchedule {
+  id                String   @id @default(uuid()) @db.Uuid
+  vehicleId         String   @db.Uuid
+  maintenanceTypeId String   @db.Uuid
+  intervalKm        Int?
+  intervalMonths    Int?
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+
+  vehicle         Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  maintenanceType MaintenanceType @relation(fields: [maintenanceTypeId], references: [id], onDelete: Restrict)
+  records         MaintenanceRecord[]
+
+  @@unique([vehicleId, maintenanceTypeId])
+}
+
+model MaintenanceRecord {
+  id                String   @id @default(uuid()) @db.Uuid
+  vehicleId         String   @db.Uuid
+  maintenanceTypeId String   @db.Uuid
+  scheduleId        String?  @db.Uuid
+  performedAt       DateTime @db.Date
+  km                Int?
+  kmEstimated       Boolean  @default(false)
+  partsCostCents    Int      @default(0)
+  laborCostCents    Int      @default(0)
+  shop              String?
+  notes             String?
+  expenseId         String?  @unique @db.Uuid
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+
+  vehicle         Vehicle              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  maintenanceType MaintenanceType      @relation(fields: [maintenanceTypeId], references: [id], onDelete: Restrict)
+  schedule        MaintenanceSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  expense         Expense?             @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId])
+}
+
+model ExpenseCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user              User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses          Expense[]
+  recurringExpenses RecurringExpense[]
+
+  @@index([userId])
+}
+
+model Expense {
+  id          String        @id @default(uuid()) @db.Uuid
+  vehicleId   String        @db.Uuid
+  categoryId  String        @db.Uuid
+  expenseDate DateTime      @db.Date
+  amountCents Int
+  description String?
+  status      ExpenseStatus
+  paidAt      DateTime?     @db.Timestamptz(6)
+  source      ExpenseSource
+  sourceId    String?       @db.Uuid
+  periodKey   String?
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(6)
+
+  vehicle           Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  category          ExpenseCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  fuelRecord        FuelRecord?
+  maintenanceRecord MaintenanceRecord?
+
+  @@unique([source, sourceId, periodKey])
+  @@index([vehicleId, expenseDate])
+  @@index([categoryId])
+}
+
+model RecurringExpense {
+  id          String           @id @default(uuid()) @db.Uuid
+  vehicleId   String           @db.Uuid
+  categoryId  String           @db.Uuid
+  name        String
+  amountCents Int
+  cadence     RecurringCadence
+  dueDay      Int
+  startDate   DateTime         @db.Date
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(6)
+
+  vehicle  Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  category ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId])
+}
+
+model FuelRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  vehicleId      String   @db.Uuid
+  fueledAt       DateTime @db.Date
+  odometerKm     Int
+  liters         Decimal  @db.Decimal(10, 3)
+  totalCostCents Int
+  fuelType       String
+  isFullTank     Boolean
+  station        String?
+  expenseId      String   @unique @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, fueledAt])
+}
