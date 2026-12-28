@@ -29,6 +29,12 @@ Migrations and the running API should not share the same database superuser in p
 
 Local Docker Compose uses a single `autogest` user for convenience. Production separates an owner account (migrations) from the limited application login referenced in `DATABASE_URL` for the API.
 
+## Authentication
+
+Public routes live under `/auth`. Send `Authorization: Bearer <accessToken>` to protected routes.
+
+Refresh and logout require the `HttpOnly` refresh cookie and the header `X-Autogest-Client: web` (CSRF mitigation when `SameSite=None` in production).
+
 ## Prisma
 
 Versions are pinned to `prisma@7.10.1` and `@prisma/client@7.10.1`. Use the project-local CLI:

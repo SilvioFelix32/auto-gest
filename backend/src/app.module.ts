@@ -7,6 +7,7 @@ import { CorrelationMiddleware } from './common/correlation/correlation.middlewa
 import { LoggingModule } from './common/logging/logging.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { PrismaModule } from './database/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { ExpensesModule } from './modules/expenses/expenses.module.js';
@@ -22,6 +23,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
     ConfigModule,
     LoggingModule,
     DatabaseModule,
+    PrismaModule,
     AuthModule,
     UsersModule,
     VehiclesModule,

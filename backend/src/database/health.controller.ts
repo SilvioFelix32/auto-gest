@@ -1,6 +1,7 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppLogger } from '../common/logging/app-logger.js';
+import { Public } from '../modules/auth/interface/public.decorator.js';
 import { DatabaseService } from './database.service.js';
 
 @Controller()
@@ -10,6 +11,7 @@ export class HealthController {
     private readonly logger: AppLogger,
   ) {}
 
+  @Public()
   @Get('health')
   async health(@Res() response: Response): Promise<void> {
     try {

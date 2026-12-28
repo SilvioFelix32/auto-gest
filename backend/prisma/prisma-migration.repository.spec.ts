@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaMigrationRepository } from './prisma-migration.repository.js';
 import { SYSTEM_EXPENSE_CATEGORIES } from './system-seed-data.js';
 
