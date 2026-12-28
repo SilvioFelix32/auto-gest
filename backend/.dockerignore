@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+coverage
+.git
+.agents
+.claude
+*.md
+vitest.config.ts
+vitest.config.e2e.ts

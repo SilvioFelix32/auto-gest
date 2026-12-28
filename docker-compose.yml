@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: autogest
+      POSTGRES_PASSWORD: autogest
+      POSTGRES_DB: autogest
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U autogest -d autogest']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: '3000'
+      NODE_ENV: development
+      DATABASE_URL: postgresql://autogest:autogest@postgres:5432/autogest
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
